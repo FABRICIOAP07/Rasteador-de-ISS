@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ISS Rastreador - Profesional</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #issMap { height: 500px; width: 100%; border-radius: 8px; }
+        .controls { margin-bottom: 10px; }
+        body { font-family: sans-serif; text-align: center; padding: 20px; }
+    </style>
+</head>
+<body>
+
+    <h1>🛰️ ISS Rastreador</h1>
+    <div class="controls">
+        <button onclick="toggleFollow()">Activar/Desactivar Seguimiento</button>
+    </div>
+    <div id="issMap"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const mymap = L.map('issMap').setView([0, 0], 2);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mymap);
+
+        const issIcon = L.icon({ iconUrl: 'satelite.png', iconSize: [50, 32], iconAnchor: [25, 16] });
+        const marker = L.marker([0, 0], { icon: issIcon }).addTo(mymap);
+        
+        // --- NUEVO: Rastro ---
+        const latlngs = [];
+        const polyline = L.polyline(latlngs, {color: 'red'}).addTo(mymap);
+        
+        let seguir = true; // Control de seguimiento
+
+        function toggleFollow() { seguir = !seguir; alert("Seguimiento: " + (seguir ? "Activado" : "Desactivado")); }
+
+        async function getISS() {
+            const response = await fetch('http://api.open-notify.org/iss-now.json');
+            const data = await response.json();
+            const { latitude, longitude } = data.iss_position;
+            const lat = parseFloat(latitude);
+            const lon = parseFloat(longitude);
+
+            marker.setLatLng([lat, lon]);
+            
+            // Dibujar rastro
+            latlngs.push([lat, lon]);
+            polyline.setLatLngs(latlngs);
+
+            // Solo mover el mapa si está activado el seguimiento
+            if (seguir) mymap.setView([lat, lon]); 
+        }
+
+        getISS();
+        setInterval(getISS, 3000);
+    </script>
+</body>
+</html>
